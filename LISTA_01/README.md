@@ -78,7 +78,7 @@ res.json(): envia explicitamente uma resposta em formato JSON, definindo o cabe�
 
 **15. Explique o significado de API REST ou RESTful dentro do conteúdo trabalhado.**
 
-R: REST (Representational State Transfer) é um estilo arquitetural para APIs que utiliza os princípios do protocolo HTTP. No conteúdo trabalhado, significa construir APIs organizadas em torno de recursos (ex: usuários, produtos), usando rotas e métodos HTTP de forma padronizada.
+R: REST (Representational State Transfer) é um estilo arquitetural para APIs que utiliza os princípios do protocolo HTTP. No conteúdo trabalhado, significa construir APIs organizadas em torno de recursos (ex: usuários, musicas), usando rotas e métodos HTTP de forma padronizada.
 
 **16. Associe cada método HTTP à sua finalidade: GET, POST, PUT e DELETE.**
 

@@ -16,47 +16,49 @@
     <a href="/logout" class="logout">Terminar sessão</a>
   </div>
 
-  <!-- CARD: lista de produtos -->
-  <div class="card produtos">
-    <h2>Lista de Produtos</h2>
+  <!-- CARD: lista de musicas -->
+  <div class="card musicas">
+    <h2>Lista de músicas</h2>
 
     <div id="mensagem" class="mensagem"></div>
 
     <!-- Pesquisa -->
     <div class="toolbar">
-      <input type="text" id="busca" placeholder="Pesquisar por nome ou ID..." autocomplete="off">
+      <input type="text" id="busca" placeholder="Pesquisar por título, artista ou ID..." autocomplete="off">
       <button type="button" class="secundario" id="btn-limpar">Limpar</button>
     </div>
 
-    <table id="tabela-produtos">
+    <table id="tabela-musicas">
       <thead>
         <tr>
           <th>ID</th>
-          <th>Nome</th>
-          <th>Preço (R$)</th>
-          <th>Quantidade</th>
+          <th>Título</th>
+          <th>Artista</th>
+          <th>Lançamento</th>
+          <th>Nota</th>
           <th>Ações</th>
         </tr>
       </thead>
       <tbody>
         <tr>
-          <td colspan="5" class="vazio">Carregando...</td>
+          <td colspan="6" class="vazio">Carregando...</td>
         </tr>
       </tbody>
     </table>
 
     <!-- Formulário de adição -->
     <form class="form-novo" id="form-novo">
-      <input type="text" id="nome" placeholder="Nome do produto" required>
-      <input type="number" id="preco" placeholder="Preço" step="0.01" min="0" required>
-      <input type="number" id="quantidade" placeholder="Qtd" min="0" step="1" required>
+      <input type="text" id="titulo" placeholder="Título da música" required>
+      <input type="text" id="artista" placeholder="Artista" required>
+      <input type="date" id="data_lancamento" required>
+      <input type="number" id="nota" placeholder="Nota (0-10)" step="0.1" min="0" max="10" required>
       <button type="submit">Adicionar</button>
     </form>
   </div>
 
   <script>
     // ---------- Referências ----------
-    const tbody = document.querySelector('#tabela-produtos tbody');
+    const tbody = document.querySelector('#tabela-musicas tbody');
     const inputBusca = document.getElementById('busca');
     const btnLimpar = document.getElementById('btn-limpar');
     const formNovo = document.getElementById('form-novo');
@@ -70,41 +72,49 @@
       mostrarMensagem._t = setTimeout(() => { msgBox.className = 'mensagem'; }, 3500);
     }
 
-    // ---------- Carregar produtos (com pesquisa) ----------
-    async function carregarProdutos() {
+    // ---------- Formata data ISO (YYYY-MM-DD) para DD/MM/YYYY ----------
+    function formatarData(iso) {
+      if (!iso) return '';
+      const [ano, mes, dia] = iso.split('-');
+      return `${dia}/${mes}/${ano}`;
+    }
+
+    // ---------- Carregar musicas (com pesquisa) ----------
+    async function carregarMusicas() {
       const q = inputBusca.value.trim();
-      const url = '/api/produtos' + (q ? '?q=' + encodeURIComponent(q) : '');
+      const url = '/api/musicas' + (q ? '?q=' + encodeURIComponent(q) : '');
 
       try {
         const resp = await fetch(url);
         if (!resp.ok) throw new Error('Falha na resposta do servidor');
 
-        const produtos = await resp.json();
+        const musicas = await resp.json();
         tbody.innerHTML = '';
 
-        if (produtos.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="5" class="vazio">
-            ${q ? 'Nenhum produto encontrado para esta pesquisa.' : 'Nenhum produto cadastrado.'}
+        if (musicas.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="6" class="vazio">
+            ${q ? 'Nenhuma música encontrada para esta pesquisa.' : 'Nenhuma música cadastrada.'}
           </td></tr>`;
           return;
         }
 
-        produtos.forEach(prod => {
+        musicas.forEach(mus => {
           const tr = document.createElement('tr');
           tr.innerHTML = `
-            <td>${prod.id}</td>
-            <td>${prod.nome}</td>
-            <td>R$ ${Number(prod.preco).toFixed(2)}</td>
-            <td>${prod.quantidade}</td>
+            <td>${mus.id}</td>
+            <td>${mus.titulo}</td>
+            <td>${mus.artista}</td>
+            <td>${formatarData(mus.data_lancamento)}</td>
+            <td>${Number(mus.nota).toFixed(1)}</td>
             <td>
-              <button class="btn-excluir" data-id="${prod.id}"><img src="./bin.png" alt="lixeira" height="25px" width="25px"></button>
+              <button class="btn-excluir" data-id="${mus.id}"><img src="./bin.png" alt="lixeira" height="25px" width="25px"></button>
             </td>
           `;
           tbody.appendChild(tr);
         });
       } catch (err) {
-        console.error('Erro ao carregar produtos:', err);
-        tbody.innerHTML = `<tr><td colspan="5" class="vazio">Erro ao carregar produtos.</td></tr>`;
+        console.error('Erro ao carregar musicas:', err);
+        tbody.innerHTML = `<tr><td colspan="6" class="vazio">Erro ao carregar musicas.</td></tr>`;
       }
     }
 
@@ -112,71 +122,72 @@
     let debounceTimer;
     inputBusca.addEventListener('input', () => {
       clearTimeout(debounceTimer);
-      debounceTimer = setTimeout(carregarProdutos, 300);
+      debounceTimer = setTimeout(carregarMusicas, 300);
     });
 
     btnLimpar.addEventListener('click', () => {
       inputBusca.value = '';
       inputBusca.focus();
-      carregarProdutos();
+      carregarMusicas();
     });
 
-    // ---------- Adicionar produto ----------
+    // ---------- Adicionar musica ----------
     formNovo.addEventListener('submit', async (e) => {
       e.preventDefault();
 
-      const nome = document.getElementById('nome').value.trim();
-      const preco = document.getElementById('preco').value;
-      const quantidade = document.getElementById('quantidade').value;
+      const titulo = document.getElementById('titulo').value.trim();
+      const artista = document.getElementById('artista').value.trim();
+      const data_lancamento = document.getElementById('data_lancamento').value;
+      const nota = document.getElementById('nota').value;
 
-      if (!nome || preco === '' || quantidade === '') {
-        mostrarMensagem('Preencha todos os campos do produto.', 'erro');
+      if (!titulo || !artista || !data_lancamento || nota === '') {
+        mostrarMensagem('Preencha todos os campos da música.', 'erro');
         return;
       }
 
       try {
-        const resp = await fetch('/api/produtos/novo', {
+        const resp = await fetch('/api/musicas/novo', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ nome, preco, quantidade })
+          body: JSON.stringify({ titulo, artista, data_lancamento, nota })
         });
 
         const data = await resp.json().catch(() => ({}));
 
         if (!resp.ok) {
-          mostrarMensagem(data.error || 'Erro ao cadastrar produto.', 'erro');
+          mostrarMensagem(data.error || 'Erro ao cadastrar música.', 'erro');
           return;
         }
 
-        mostrarMensagem(`Produto "${nome}" adicionado com sucesso!`, 'sucesso');
+        mostrarMensagem(`Música "${titulo}" adicionada com sucesso!`, 'sucesso');
         formNovo.reset();
-        document.getElementById('nome').focus();
-        carregarProdutos();
+        document.getElementById('titulo').focus();
+        carregarMusicas();
       } catch (err) {
         console.error(err);
         mostrarMensagem('Erro de conexão ao cadastrar.', 'erro');
       }
     });
 
-    // ---------- Excluir produto (delegação de eventos) ----------
+    // ---------- Excluir musica (delegação de eventos) ----------
     tbody.addEventListener('click', async (e) => {
       const btn = e.target.closest('.btn-excluir');
       if (!btn) return;
 
       const id = btn.dataset.id;
-      if (!confirm(`Tem certeza que deseja excluir o produto #${id}?`)) return;
+      if (!confirm(`Tem certeza que deseja excluir a música #${id}?`)) return;
 
       try {
-        const resp = await fetch(`/api/produtos/deletar/${id}`, { method: 'DELETE' });
+        const resp = await fetch(`/api/musicas/deletar/${id}`, { method: 'DELETE' });
         const data = await resp.json().catch(() => ({}));
 
         if (!resp.ok) {
-          mostrarMensagem(data.error || 'Erro ao excluir produto.', 'erro');
+          mostrarMensagem(data.error || 'Erro ao excluir música.', 'erro');
           return;
         }
 
-        mostrarMensagem('Produto excluído com sucesso.', 'sucesso');
-        carregarProdutos();
+        mostrarMensagem('Música excluída com sucesso.', 'sucesso');
+        carregarMusicas();
       } catch (err) {
         console.error(err);
         mostrarMensagem('Erro de conexão ao excluir.', 'erro');
@@ -184,7 +195,7 @@
     });
 
     // ---------- Inicialização ----------
-    document.addEventListener('DOMContentLoaded', carregarProdutos);
+    document.addEventListener('DOMContentLoaded', carregarMusicas);
   </script>
 
 </body>

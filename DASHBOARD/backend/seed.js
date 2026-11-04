@@ -8,25 +8,26 @@ const db = new sqlite3.Database(dbPath);
 db.serialize(() => {
   // 1. Cria a tabela se ela ainda não existir
   db.run(`
-CREATE TABLE IF NOT EXISTS produtos (
+CREATE TABLE IF NOT EXISTS musicas (
 id INTEGER PRIMARY KEY AUTOINCREMENT,
-nome TEXT NOT NULL,
-preco REAL NOT NULL,
-quantidade INTEGER NOT NULL
+titulo TEXT NOT NULL,
+artista TEXT NOT NULL,
+data_lancamento TEXT NOT NULL,
+nota REAL NOT NULL
 )
 `);
 
   // 2. Limpa dados antigos de testes anteriores
-  db.run('DELETE FROM produtos');
+  db.run('DELETE FROM musicas');
 
   // 3. Insere os dados iniciais
   const stmt = db.prepare(
-    'INSERT INTO produtos (nome, preco, quantidade) VALUES (?, ?, ?)'
+    'INSERT INTO musicas (titulo, artista, data_lancamento, nota) VALUES (?, ?, ?, ?)'
   );
 
-  stmt.run('Notebook Dell', 3500.00, 5);
-  stmt.run('Mouse Sem Fio', 89.90, 15);
-  stmt.run('Teclado Mecânico', 250.00, 8);
+  stmt.run('Bohemian Rhapsody', 'Queen', '1975-10-31', 9.8);
+  stmt.run('Like a Rolling Stone', 'Bob Dylan', '1965-07-20', 9.5);
+  stmt.run('Smells Like Teen Spirit', 'Nirvana', '1991-09-10', 9.3);
 
   stmt.finalize(() => {
     console.log('Tabela criada e banco povoado com sucesso!');

@@ -16,16 +16,16 @@ body {
   background: #fff;
   padding: 25px;
   border-radius: 8px;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, .1);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
 }
 .card.welcome {
   max-width: 320px;
   text-align: center;
 }
-.card.produtos {
+.card.musicas {
   flex: 1;
-  min-width: 480px;
-  max-width: 780px;
+  min-width: 560px;
+  max-width: 900px;
 }
 h1 {
   color: #27ae60;
@@ -78,7 +78,10 @@ a.logout:hover {
   border-top: 1px dashed #ddd;
 }
 .form-novo input[type="text"] {
-  flex: 2 1 160px;
+  flex: 2 1 140px;
+}
+.form-novo input[type="date"] {
+  flex: 1 1 140px;
 }
 .form-novo input[type="number"] {
   flex: 1 1 90px;

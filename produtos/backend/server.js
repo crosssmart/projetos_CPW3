@@ -2,86 +2,86 @@ const express = require("express");
 const app = express();
 app.use(express.json());
 
-let produtos = [];
+let musicas = [];
 let id = 1;
 
 //get
-app.get("/produtos", (req, res) => {
-  res.json(produtos);
+app.get("/musicas", (req, res) => {
+  res.json(musicas);
 });
 
-app.get("/produtos/caros", (req, res) => {
-  const produtosCaros = produtos.filter(p => p.preco > 1000);
-  if (!produtosCaros) {
+app.get("/musicas/caros", (req, res) => {
+  const musicasCaros = musicas.filter(p => p.preco > 1000);
+  if (!musicasCaros) {
     return res.status(404).json({
-      erro: "Produto(s) não encontrado(s)"
+      erro: "musica(s) não encontrado(s)"
     });
   }
-  res.send(produtosCaros);
+  res.send(musicasCaros);
 });
 
-app.get("/produtos/baratos", (req, res) => {
-  const produtosBaratos = produtos.filter(p => p.preco < 200);
-  if (!produtosBaratos) {
+app.get("/musicas/baratos", (req, res) => {
+  const musicasBaratos = musicas.filter(p => p.preco < 200);
+  if (!musicasBaratos) {
     return res.status(404).json({
-      erro: "Produto(s) não encontrado(s)"
+      erro: "musica(s) não encontrado(s)"
     });
   }
-  res.send(produtosBaratos);
+  res.send(musicasBaratos);
 });
 
 
-app.get("/produtos/:id", (req, res) => {
-  const produto = produtos.find(p => p.id ==
+app.get("/musicas/:id", (req, res) => {
+  const musica = musicas.find(p => p.id ==
     req.params.id);
-  if (!produto) {
+  if (!musica) {
     return res.status(404).json({
-      erro: "Produto não encontrado"
+      erro: "musica não encontrado"
     });
   }
-  res.json(produto);
+  res.json(musica);
 });
 
 //post
-app.post("/produtos", (req, res) => {
+app.post("/musicas", (req, res) => {
   const body = req.body;
 
   if (Array.isArray(body)) {
-    const produtosCadastrados = [];
+    const musicasCadastrados = [];
     const erros = [];
 
-    body.forEach((produto, index) => {
-      const { nome, preco } = produto;
+    body.forEach((musica, index) => {
+      const { nome, preco } = musica;
 
       if (!nome || !preco) {
         erros.push({
           index,
-          produto,
+          musica,
           erro: "Dados inválidos"
         });
         return;
       }
 
-      const novoProduto = {
+      const novomusica = {
         id: id++,
         nome,
         preco
       };
 
-      produtos.push(novoProduto);
-      produtosCadastrados.push(novoProduto);
+      musicas.push(novomusica);
+      musicasCadastrados.push(novomusica);
     });
 
     if (erros.length > 0) {
       return res.status(207).json({
-        cadastrados: produtosCadastrados,
+        cadastrados: musicasCadastrados,
         erros: erros
       });
     }
 
     return res.status(201).json({
-      mensagem: `${produtosCadastrados.length} produtos cadastrados`,
-      produtos: produtosCadastrados
+      mensagem: `${musicasCadastrados.length} musicas cadastrados`,
+      musicas: musicasCadastrados
     });
   }
 
@@ -92,13 +92,13 @@ app.post("/produtos", (req, res) => {
       erro: "Dados inválidos"
     });
   }
-  const novoProduto = {
+  const novomusica = {
     id: id++,
     nome,
     preco
   };
-  produtos.push(novoProduto);
-  res.status(201).json(novoProduto);
+  musicas.push(novomusica);
+  res.status(201).json(novomusica);
 });
 
 //porta pra subir o servidor
