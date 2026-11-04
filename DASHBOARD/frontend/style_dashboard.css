@@ -1,0 +1,150 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  font-family: Arial, sans-serif;
+  background: #f0f2f5;
+  padding: 30px;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: flex-start;
+  justify-content: center;
+}
+.card {
+  background: #fff;
+  padding: 25px;
+  border-radius: 8px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, .1);
+}
+.card.welcome {
+  max-width: 320px;
+  text-align: center;
+}
+.card.produtos {
+  flex: 1;
+  min-width: 480px;
+  max-width: 780px;
+}
+h1 {
+  color: #27ae60;
+  font-size: 1.4rem;
+  margin-top: 0;
+}
+h2 {
+  color: #2c3e50;
+  font-size: 1.15rem;
+  margin-top: 0;
+}
+a.logout {
+  display: inline-block;
+  margin-top: 15px;
+  padding: 10px 20px;
+  background: #c0392b;
+  color: #fff;
+  text-decoration: none;
+  border-radius: 4px;
+}
+a.logout:hover {
+  background: #a93226;
+}
+/* Toolbar: pesquisa + formulário */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.toolbar input,
+.toolbar button {
+  padding: 10px;
+  border-radius: 4px;
+  border: 1px solid #ccc;
+  font-size: 14px;
+}
+#busca {
+  flex: 1 1 220px;
+}
+.form-novo input {
+  width: 100%;
+}
+.form-novo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+  padding-top: 12px;
+  border-top: 1px dashed #ddd;
+}
+.form-novo input[type="text"] {
+  flex: 2 1 160px;
+}
+.form-novo input[type="number"] {
+  flex: 1 1 90px;
+}
+button {
+  background: #27ae60;
+  color: #fff;
+  border: none;
+  cursor: pointer;
+  font-weight: bold;
+}
+button:hover {
+  background: #219150;
+}
+button.secundario {
+  background: #2c3e50;
+}
+button.secundario:hover {
+  background: #34495e;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+th,
+td {
+  padding: 10px 8px;
+  border-bottom: 1px solid #eee;
+  text-align: left;
+}
+th {
+  background: #f8f9fa;
+  color: #2c3e50;
+}
+tr:hover td {
+  background: #fafafa;
+}
+.btn-excluir {
+  background: #c0392b;
+  padding: 6px 12px;
+  border-radius: 4px;
+  font-size: 13px;
+}
+.btn-excluir:hover {
+  background: #a93226;
+}
+.vazio {
+  text-align: center;
+  color: #999;
+  padding: 20px;
+}
+.mensagem {
+  padding: 10px;
+  border-radius: 4px;
+  margin-bottom: 12px;
+  font-size: 14px;
+  display: none;
+}
+.mensagem.sucesso {
+  background: #eafaf1;
+  color: #1e8449;
+  display: block;
+}
+.mensagem.erro {
+  background: #fdecea;
+  color: #c0392b;
+  display: block;
+}

@@ -5,84 +5,188 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Dashboard</title>
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      background: #f0f2f5;
-      padding: 40px;
-      display: flex;
-      align-content: space-around;
-    }
-
-    .card {
-      background: #fff;
-      padding: 30px;
-      border-radius: 8px;
-      max-width: 500px;
-      margin: auto;
-      box-shadow: 0 4px 10px rgba(0, 0, 0, .1);
-      text-align: center;
-    }
-
-    h1 {
-      color: #27ae60;
-    }
-
-    a {
-      display: inline-block;
-      margin-top: 20px;
-      padding: 10px 20px;
-      background: #c0392b;
-      color: #fff;
-      text-decoration: none;
-      border-radius: 4px;
-    }
-  </style>
+  <link rel="stylesheet" href="./style_dashboard.css">
 </head>
 
 <body>
-  <div class="card">
+  <!-- CARD: boas-vindas -->
+  <div class="card welcome">
     <h1>Bem-vindo!</h1>
     <p>Autenticação com sucesso via código de email.</p>
-    <a href="/logout">Terminar sessão</a>
+    <a href="/logout" class="logout">Terminar sessão</a>
   </div>
 
-  <div class="card">
-    <h1>Lista de Produtos</h1>
-    <table border="1" id="tabela-produtos">
+  <!-- CARD: lista de produtos -->
+  <div class="card produtos">
+    <h2>Lista de Produtos</h2>
+
+    <div id="mensagem" class="mensagem"></div>
+
+    <!-- Pesquisa -->
+    <div class="toolbar">
+      <input type="text" id="busca" placeholder="Pesquisar por nome ou ID..." autocomplete="off">
+      <button type="button" class="secundario" id="btn-limpar">Limpar</button>
+    </div>
+
+    <table id="tabela-produtos">
       <thead>
         <tr>
           <th>ID</th>
           <th>Nome</th>
           <th>Preço (R$)</th>
           <th>Quantidade</th>
+          <th>Ações</th>
         </tr>
       </thead>
       <tbody>
+        <tr>
+          <td colspan="5" class="vazio">Carregando...</td>
+        </tr>
       </tbody>
     </table>
+
+    <!-- Formulário de adição -->
+    <form class="form-novo" id="form-novo">
+      <input type="text" id="nome" placeholder="Nome do produto" required>
+      <input type="number" id="preco" placeholder="Preço" step="0.01" min="0" required>
+      <input type="number" id="quantidade" placeholder="Qtd" min="0" step="1" required>
+      <button type="submit">Adicionar</button>
+    </form>
   </div>
 
   <script>
-    fetch('/api/produtos')
-      .then(response => response.json())
-      .then(produtos => {
-        const tbody = document.querySelector('#tabela-produtos tbody');
+    // ---------- Referências ----------
+    const tbody = document.querySelector('#tabela-produtos tbody');
+    const inputBusca = document.getElementById('busca');
+    const btnLimpar = document.getElementById('btn-limpar');
+    const formNovo = document.getElementById('form-novo');
+    const msgBox = document.getElementById('mensagem');
+
+    // ---------- Mensagens ----------
+    function mostrarMensagem(texto, tipo = 'sucesso') {
+      msgBox.textContent = texto;
+      msgBox.className = 'mensagem ' + tipo;
+      clearTimeout(mostrarMensagem._t);
+      mostrarMensagem._t = setTimeout(() => { msgBox.className = 'mensagem'; }, 3500);
+    }
+
+    // ---------- Carregar produtos (com pesquisa) ----------
+    async function carregarProdutos() {
+      const q = inputBusca.value.trim();
+      const url = '/api/produtos' + (q ? '?q=' + encodeURIComponent(q) : '');
+
+      try {
+        const resp = await fetch(url);
+        if (!resp.ok) throw new Error('Falha na resposta do servidor');
+
+        const produtos = await resp.json();
         tbody.innerHTML = '';
+
+        if (produtos.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="5" class="vazio">
+            ${q ? 'Nenhum produto encontrado para esta pesquisa.' : 'Nenhum produto cadastrado.'}
+          </td></tr>`;
+          return;
+        }
 
         produtos.forEach(prod => {
           const tr = document.createElement('tr');
           tr.innerHTML = `
             <td>${prod.id}</td>
             <td>${prod.nome}</td>
-            <td>R$ ${prod.preco.toFixed(2)}</td>
+            <td>R$ ${Number(prod.preco).toFixed(2)}</td>
             <td>${prod.quantidade}</td>
+            <td>
+              <button class="btn-excluir" data-id="${prod.id}"><img src="./bin.png" alt="lixeira" height="25px" width="25px"></button>
+            </td>
           `;
           tbody.appendChild(tr);
         });
-      })
-      .catch(err => console.error('Erro ao carregar produtos:', err));
+      } catch (err) {
+        console.error('Erro ao carregar produtos:', err);
+        tbody.innerHTML = `<tr><td colspan="5" class="vazio">Erro ao carregar produtos.</td></tr>`;
+      }
+    }
+
+    // ---------- Pesquisa (com debounce) ----------
+    let debounceTimer;
+    inputBusca.addEventListener('input', () => {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(carregarProdutos, 300);
+    });
+
+    btnLimpar.addEventListener('click', () => {
+      inputBusca.value = '';
+      inputBusca.focus();
+      carregarProdutos();
+    });
+
+    // ---------- Adicionar produto ----------
+    formNovo.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const nome = document.getElementById('nome').value.trim();
+      const preco = document.getElementById('preco').value;
+      const quantidade = document.getElementById('quantidade').value;
+
+      if (!nome || preco === '' || quantidade === '') {
+        mostrarMensagem('Preencha todos os campos do produto.', 'erro');
+        return;
+      }
+
+      try {
+        const resp = await fetch('/api/produtos/novo', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ nome, preco, quantidade })
+        });
+
+        const data = await resp.json().catch(() => ({}));
+
+        if (!resp.ok) {
+          mostrarMensagem(data.error || 'Erro ao cadastrar produto.', 'erro');
+          return;
+        }
+
+        mostrarMensagem(`Produto "${nome}" adicionado com sucesso!`, 'sucesso');
+        formNovo.reset();
+        document.getElementById('nome').focus();
+        carregarProdutos();
+      } catch (err) {
+        console.error(err);
+        mostrarMensagem('Erro de conexão ao cadastrar.', 'erro');
+      }
+    });
+
+    // ---------- Excluir produto (delegação de eventos) ----------
+    tbody.addEventListener('click', async (e) => {
+      const btn = e.target.closest('.btn-excluir');
+      if (!btn) return;
+
+      const id = btn.dataset.id;
+      if (!confirm(`Tem certeza que deseja excluir o produto #${id}?`)) return;
+
+      try {
+        const resp = await fetch(`/api/produtos/deletar/${id}`, { method: 'DELETE' });
+        const data = await resp.json().catch(() => ({}));
+
+        if (!resp.ok) {
+          mostrarMensagem(data.error || 'Erro ao excluir produto.', 'erro');
+          return;
+        }
+
+        mostrarMensagem('Produto excluído com sucesso.', 'sucesso');
+        carregarProdutos();
+      } catch (err) {
+        console.error(err);
+        mostrarMensagem('Erro de conexão ao excluir.', 'erro');
+      }
+    });
+
+    // ---------- Inicialização ----------
+    document.addEventListener('DOMContentLoaded', carregarProdutos);
   </script>
+
 </body>
 
 </html>

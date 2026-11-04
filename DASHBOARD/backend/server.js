@@ -5,6 +5,14 @@ const path = require('path');
 const app = express();
 require('dotenv').config();
 
+// Permite que o Node leia os dados enviados pelo formulário HTML
+app.use(express.urlencoded({ extended: true }));
+app.use(express.json());
+
+// Servir a pasta frontend inteira
+app.use(express.static(path.join(__dirname, '../frontend')));
+
+
 // Importa o SQLite nativo
 const sqlite3 = require('sqlite3').verbose();
 
@@ -24,16 +32,12 @@ quantidade INTEGER NOT NULL
 `);
 });
 
-// Permite que o Node leia os dados enviados pelo formulário HTML
-app.use(express.urlencoded({ extended: true }));
-app.use(express.json());
-
-// Configuração da Sessão (Expira em 1 minuto — tempo para receber o código)
+// Configuração da Sessão (Expira em 15 minuto — tempo para receber o código)
 app.use(session({
   secret: 'minha_chave_secreta',
   resave: false,
   saveUninitialized: true,
-  cookie: { maxAge: 60000 } // 1 minuto
+  cookie: { maxAge: 15 * 60 * 1000 } // 15 minutos
 }));
 
 const EMAIL_REMETENTE = process.env.EMAIL_REMETENTE;
@@ -93,10 +97,9 @@ app.post('/login', async (req, res) => {
         <h2>Autenticação em dois passos</h2>
         <p>O código de verificação é:</p>
         <h1 style="color:#2c3e50; letter-spacing:8px;">${codigo}</h1>
-        <p>Este código expira em 1 minuto.</p>
+        <p>Este código expira em 15 minuto.</p>
       `
     });
-    console.log(`Código enviado para ${email}: ${codigo}`);
 
     // 4. Redireciona para a página de confirmação
     res.redirect('/confirmar');
@@ -139,10 +142,21 @@ app.get('/dashboard', (req, res) => {
 });
 
 // ----------- ROTAS DO BD ------------
-app.get('/api/produtos', verificaAcesso, (req, res) => {
-  const sql = 'SELECT * FROM produtos';
 
-  db.all(sql, [], (err, rows) => {
+// LISTAR (com suporte a pesquisa via ?q=)
+app.get('/api/produtos', verificaAcesso, (req, res) => {
+  const q = (req.query.q || '').trim();
+  let sql = 'SELECT * FROM produtos';
+  const params = [];
+
+  if (q) {
+    sql += ' WHERE nome LIKE ? OR CAST(id AS TEXT) LIKE ?';
+    params.push(`%${q}%`, `%${q}%`);
+  }
+
+  sql += ' ORDER BY id ASC';
+
+  db.all(sql, params, (err, rows) => {
     if (err) {
       return res.status(500).json({ error: 'Erro ao consultar o banco de dados' });
     }
@@ -150,28 +164,45 @@ app.get('/api/produtos', verificaAcesso, (req, res) => {
   });
 });
 
-//create
+// CRIAR (responde JSON para ser usado via fetch)
 app.post('/api/produtos/novo', verificaAcesso, (req, res) => {
   const { nome, preco, quantidade } = req.body;
+
+  if (!nome || preco === undefined || quantidade === undefined) {
+    return res.status(400).json({ error: 'Preencha todos os campos.' });
+  }
+
   const sql = 'INSERT INTO produtos (nome, preco, quantidade) VALUES (?, ?, ?)';
 
-  db.run(sql, [nome, preco, quantidade], function (err) {
+  db.run(sql, [nome, Number(preco), Number(quantidade)], function (err) {
     if (err) {
-      return res.status(500).send('Erro ao cadastrar produto');
+      return res.status(500).json({ error: 'Erro ao cadastrar produto' });
     }
-    res.redirect('/dashboard');
+    res.status(201).json({ id: this.lastID, nome, preco: Number(preco), quantidade: Number(quantidade) });
   });
 });
 
-//delete
-app.get('/api/produtos/deletar/:id', verificaAcesso, (req, res) => {
+// DELETAR (mantém compatibilidade com link e também aceita fetch)
+app.delete('/api/produtos/deletar/:id', verificaAcesso, (req, res) => {
   const id = req.params.id;
   const sql = 'DELETE FROM produtos WHERE id = ?';
 
   db.run(sql, [id], function (err) {
     if (err) {
-      return res.status(500).send('Erro ao excluir produto');
+      return res.status(500).json({ error: 'Erro ao excluir produto' });
     }
+    if (this.changes === 0) {
+      return res.status(404).json({ error: 'Produto não encontrado.' });
+    }
+    res.json({ ok: true, id });
+  });
+});
+
+// Rota GET antiga mantida para compatibilidade (redireciona)
+app.get('/api/produtos/deletar/:id', verificaAcesso, (req, res) => {
+  const id = req.params.id;
+  db.run('DELETE FROM produtos WHERE id = ?', [id], function (err) {
+    if (err) return res.status(500).send('Erro ao excluir produto');
     res.redirect('/dashboard');
   });
 });
