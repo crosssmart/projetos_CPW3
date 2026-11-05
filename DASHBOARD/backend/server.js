@@ -1,6 +1,7 @@
 const express = require('express');
 const session = require('express-session');
 const nodemailer = require('nodemailer');
+const PDFDocument = require('pdfkit');
 const path = require('path');
 const app = express();
 require('dotenv').config();
@@ -150,6 +151,32 @@ app.get('/api/musicas', verificaAcesso, (req, res) => {
     res.json(rows);
   });
 });
+
+// ROTA PDF
+
+app.get('/api/musicas/pdf', verificaAcesso, (req, res) => {
+  db.all('SELECT * FROM musicas', [], (err, musicas) => {
+    const doc = new PDFDocument();
+
+    //Faz o navegador baixar o arquivo
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', 'attachment; filename=produtos.pdf');
+    doc.pipe(res);
+
+    // Escreve os dados no PDF
+    doc.fontSize(16).text('Lista de Musicas', { align: 'center' });
+    doc.moveDown();
+
+    musicas.forEach(m => {
+      doc.fontSize(12).text(`${m.id} - ${m.titulo} - ${m.artista} - Lançamento: ${m.data_lancamento} - Nota:${m.nota}`);
+    });
+
+    doc.end(); //Finaliza e envia
+  })
+})
+
+
+
 
 // CRIAR (responde JSON para ser usado via fetch)
 app.post('/api/musicas/novo', verificaAcesso, (req, res) => {

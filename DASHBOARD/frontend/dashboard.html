@@ -26,6 +26,11 @@
     <div class="toolbar">
       <input type="text" id="busca" placeholder="Pesquisar por título, artista ou ID..." autocomplete="off">
       <button type="button" class="secundario" id="btn-limpar">Limpar</button>
+      <a href="/api/musicas/pdf">
+        <button type="button" class="secundario" id="btn-pdf">
+          <img width="30px" height="30px" src="https://img.icons8.com/sf-regular/48/FFFFFF/pdf-2.png" alt="pdf-2" />
+        </button>
+      </a>
     </div>
 
     <table id="tabela-musicas">
@@ -61,6 +66,7 @@
     const tbody = document.querySelector('#tabela-musicas tbody');
     const inputBusca = document.getElementById('busca');
     const btnLimpar = document.getElementById('btn-limpar');
+    const btnPdf = document.getElementById('btn-pdf');
     const formNovo = document.getElementById('form-novo');
     const msgBox = document.getElementById('mensagem');
 
