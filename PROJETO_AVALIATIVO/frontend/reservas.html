@@ -34,7 +34,9 @@
           <label>Refeição disponível</label>
           <select id="cardapio_id" required></select>
         </div>
-        <button class="btn" type="submit">Reservar</button>
+        <button class="btn" type="submit">
+          <i class="fa-solid fa-calendar-plus"></i> Reservar
+        </button>
       </form>
     </div>
 
@@ -51,7 +53,9 @@
             <option value="cancelada">Cancelada</option>
           </select>
         </div>
-        <button class="btn secundario" id="btn-filtrar">Filtrar</button>
+        <button class="btn secundario" id="btn-filtrar">
+          <i class="fa-solid fa-filter"></i> Filtrar
+        </button>
       </div>
       <div style="overflow-x:auto">
         <table class="tabela">
@@ -114,9 +118,13 @@
         tbody.innerHTML = reservas.map(r => {
           const acoes = [];
           if (r.status === 'confirmada') {
-            acoes.push(`<button class="btn pequeno vermelho" onclick="cancelar(${r.id})">Cancelar</button>`);
+            acoes.push(`<button class="btn pequeno vermelho" onclick="cancelar(${r.id})">
+  <i class="fa-solid fa-xmark"></i> Cancelar
+</button>`);
             if (perfil !== 'aluno') {
-              acoes.push(`<button class="btn pequeno" onclick="consumir(${r.id})">Marcar Presença</button>`);
+              acoes.push(`<button class="btn pequeno" onclick="consumir(${r.id})">
+    <i class="fa-solid fa-check"></i> Marcar Presença
+  </button>`);
             }
           }
           return `

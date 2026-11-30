@@ -4,7 +4,6 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
-  /* Paleta — tons quentes de refeitório + verde fresco */
   --verde: #2d9d5f;
   --verde-escuro: #1f7a48;
   --verde-claro: #e8f7ee;
@@ -70,10 +69,7 @@ h1, h2, h3 { font-weight: 700; letter-spacing: -0.02em; }
   color: var(--azul);
   letter-spacing: -0.02em;
 }
-.header .logo i {
-  color: var(--verde);
-  font-size: 1.3rem;
-}
+.header .logo i { color: var(--verde); font-size: 1.3rem; }
 .header .logo span { color: var(--verde); }
 
 .hamburger {
@@ -106,11 +102,7 @@ h1, h2, h3 { font-weight: 700; letter-spacing: -0.02em; }
   gap: 8px;
 }
 .nav a i { font-size: 0.95em; }
-.nav a:hover {
-  background: var(--cinza-claro);
-  color: var(--azul);
-  text-decoration: none;
-}
+.nav a:hover { background: var(--cinza-claro); color: var(--azul); text-decoration: none; }
 .nav a.ativo {
   background: var(--verde-claro);
   color: var(--verde-escuro);
@@ -153,75 +145,161 @@ h1, h2, h3 { font-weight: 700; letter-spacing: -0.02em; }
 .grid-3 { grid-template-columns: repeat(3, 1fr); }
 .grid-4 { grid-template-columns: repeat(4, 1fr); }
 
+/* ============================================================
+   CARDS GENÉRICOS (usados em formulários, tabelas, gráficos)
+   ============================================================ */
+
 .card {
   background: var(--branco);
-  border-radius: var(--radius);
-  box-shadow: var(--sombra-sm);
-  border: 1px solid var(--borda);
+  border-radius: 14px;
   padding: 24px;
-  transition: box-shadow var(--transicao);
-}
-.card:hover { box-shadow: var(--sombra); }
-.card h2 {
-  font-size: 1.05rem;
-  margin-bottom: 20px;
-  color: var(--azul);
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--cinza-claro);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.card h2 i { color: var(--verde); }
-
-/* ============================================================
-   CARDS DO DASHBOARD
-   ============================================================ */
-.stat-card {
-  background: var(--branco);
-  border-radius: var(--radius);
-  box-shadow: var(--sombra-sm);
-  border: 1px solid var(--borda);
-  padding: 22px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  box-shadow: none;
+  border: none;
   position: relative;
-  overflow: hidden;
-  transition: transform var(--transicao), box-shadow var(--transicao);
 }
-.stat-card:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--sombra);
-}
-.stat-card::before {
+
+/* Detalhe: linha curta colorida no topo do card */
+.card::before {
   content: '';
   position: absolute;
-  top: 0; left: 0;
-  width: 4px; height: 100%;
+  top: 0;
+  left: 24px;
+  width: 36px;
+  height: 3px;
   background: var(--verde);
+  border-radius: 0 0 3px 3px;
 }
-.stat-card.azul::before { background: var(--azul-medio); }
-.stat-card.laranja::before { background: var(--terracota); }
-.stat-card.roxo::before { background: var(--amarelo); }
 
+.card h2 {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--azul);
+  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.card h2 i {
+  color: var(--verde);
+  font-size: 0.95rem;
+}
+/* ============================================================
+    STAT CARDS 
+   ============================================================ */
+.stat-card {
+  position: relative;
+  border-radius: 18px;
+  padding: 22px 22px 20px;
+  background: linear-gradient(135deg, #ffffff 0%, #fbfaf8 100%);
+  border: 1px solid var(--borda);
+  overflow: hidden;
+  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+              box-shadow 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  display: flex;
+  flex-direction: column;
+  min-height: 152px;
+  isolation: isolate;
+}
+
+/* Ícone gigante em marca d'água no canto */
+.stat-card::after {
+  content: '\f2e7'; /* fallback */
+  position: absolute;
+  right: -12px;
+  bottom: -18px;
+  font-family: 'Font Awesome 6 Free';
+  font-weight: 900;
+  font-size: 7rem;
+  line-height: 1;
+  color: var(--verde);
+  opacity: 0.07;
+  z-index: 0;
+  transition: opacity 0.3s, transform 0.3s;
+}
+
+/* Cada variante tem sua própria cor de marca d'água + gradiente */
+.stat-card.azul {
+  background: linear-gradient(135deg, #ffffff 0%, #f4f7fb 100%);
+}
+.stat-card.azul::after { color: var(--azul-medio); content: '\f133'; }
+.stat-card.laranja {
+  background: linear-gradient(135deg, #ffffff 0%, #fdf6f1 100%);
+}
+.stat-card.laranja::after { color: var(--terracota); content: '\f005'; }
+.stat-card.roxo {
+  background: linear-gradient(135deg, #ffffff 0%, #fefbf0 100%);
+}
+.stat-card.roxo::after { color: var(--amarelo); content: '\f0c0'; }
+
+/* Ícone em destaque no canto superior esquerdo */
+.stat-card .stat-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  margin-bottom: 14px;
+  background: var(--verde-claro);
+  color: var(--verde-escuro);
+  position: relative;
+  z-index: 1;
+}
+.stat-card.azul .stat-icon { background: #e8eef5; color: var(--azul-medio); }
+.stat-card.laranja .stat-icon { background: var(--terracota-claro); color: var(--terracota); }
+.stat-card.roxo .stat-icon { background: var(--amarelo-claro); color: #b38a00; }
+
+/* Rótulo */
 .stat-card .label {
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   color: var(--cinza);
   text-transform: uppercase;
-  letter-spacing: 0.6px;
-  font-weight: 600;
+  letter-spacing: 0.08em;
+  font-weight: 700;
+  position: relative;
+  z-index: 1;
+  margin-bottom: 4px;
 }
+
+/* Valor principal */
 .stat-card .valor {
-  font-size: 2.1rem;
+  font-size: 2.2rem;
   font-weight: 800;
   color: var(--azul);
-  letter-spacing: -0.03em;
-  line-height: 1.1;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  position: relative;
+  z-index: 1;
+  margin-bottom: 8px;
 }
+
+/* Pílula de contexto (sub) */
 .stat-card .sub {
-  font-size: 0.8rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
   color: var(--cinza);
+  background: var(--cinza-claro);
+  padding: 4px 10px;
+  border-radius: 20px;
+  position: relative;
+  z-index: 1;
+  width: fit-content;
+}
+.stat-card .sub i { font-size: 0.7rem; }
+
+/* Hover elegante */
+.stat-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--sombra-lg);
+}
+.stat-card:hover::after {
+  opacity: 0.12;
+  transform: scale(1.08) rotate(-6deg);
 }
 
 /* ============ GRÁFICOS ============ */
@@ -312,9 +390,7 @@ h1, h2, h3 { font-weight: 700; letter-spacing: -0.02em; }
 }
 .form-group input:hover,
 .form-group select:hover,
-.form-group textarea:hover {
-  border-color: var(--cinza);
-}
+.form-group textarea:hover { border-color: var(--cinza); }
 .form-group input:focus,
 .form-group select:focus,
 .form-group textarea:focus {
@@ -525,7 +601,7 @@ h1, h2, h3 { font-weight: 700; letter-spacing: -0.02em; }
 
   .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; }
   .container { padding: 0 16px; margin: 20px auto; }
-  .stat-card .valor { font-size: 1.7rem; }
+  .stat-card .valor { font-size: 1.8rem; }
 
   .form-inline { flex-direction: column; align-items: stretch; }
   .form-inline .form-group { width: 100%; }

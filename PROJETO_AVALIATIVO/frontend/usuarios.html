@@ -42,7 +42,9 @@
             <option value="admin">Admin</option>
           </select>
         </div>
-        <button class="btn secundario" id="btn-filtrar">Filtrar</button>
+        <button class="btn secundario" id="btn-filtrar">
+          <i class="fa-solid fa-filter"></i> Filtrar
+        </button>
       </div>
       <div style="overflow-x:auto">
         <table class="tabela">
@@ -102,9 +104,12 @@
             <td>${u.ativo ? '<span class="tag verde">Ativo</span>' : '<span class="tag vermelho">Inativo</span>'}</td>
             <td>
               <button class="btn pequeno secundario" onclick="toggleAtivo(${u.id}, ${u.ativo ? 0 : 1})">
-                ${u.ativo ? 'Desativar' : 'Ativar'}
-              </button>
-              <button class="btn pequeno vermelho" onclick="excluir(${u.id})">Excluir</button>
+  <i class="fa-solid ${u.ativo ? 'fa-toggle-off' : 'fa-toggle-on'}"></i>
+  ${u.ativo ? 'Desativar' : 'Ativar'}
+</button>
+<button class="btn pequeno vermelho" onclick="excluir(${u.id})">
+  <i class="fa-solid fa-trash"></i> Excluir
+</button>
             </td>
           </tr>
         `).join('');
