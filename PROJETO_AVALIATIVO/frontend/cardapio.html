@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cardápio — Refeitório</title>
+  <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+
+<body>
+  <header class="header">
+    <div class="logo">🍽️ Refeitório <span>RU</span></div>
+    <button class="hamburger" aria-label="Menu">☰</button>
+    <nav class="nav">
+      <a href="/dashboard.html"><i class="fa-solid fa-chart-line"></i> Dashboard</a>
+      <a href="/cardapio.html"><i class="fa-solid fa-utensils"></i> Cardápio</a>
+      <a href="/reservas.html"><i class="fa-solid fa-calendar-check"></i> Reservas</a>
+      <a href="/avaliacoes.html"><i class="fa-solid fa-star"></i> Avaliações</a>
+      <a href="/usuarios.html" data-perfil-admin><i class="fa-solid fa-users"></i> Usuários</a>
+      <div class="usuario" id="usuario-header"></div>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div id="mensagem"></div>
+
+    <div class="card" data-perfil-admin style="margin-bottom:20px">
+      <h2>Nova Refeição</h2>
+      <form id="form-refeicao" class="form-inline">
+        <div class="form-group">
+          <label>Data</label>
+          <input type="date" id="data" required>
+        </div>
+        <div class="form-group">
+          <label>Tipo</label>
+          <select id="tipo" required>
+            <option value="almoco">Almoço</option>
+            <option value="janta">Janta</option>
+          </select>
+        </div>
+        <div class="form-group" style="flex:2">
+          <label>Prato Principal</label>
+          <input type="text" id="prato" placeholder="Ex: Frango grelhado" required>
+        </div>
+        <div class="form-group" style="flex:2">
+          <label>Acompanhamentos</label>
+          <input type="text" id="acomp" placeholder="Ex: Arroz, feijão, salada">
+        </div>
+        <button class="btn" type="submit">Adicionar</button>
+      </form>
+      <div class="form-inline" style="margin-top:10px">
+        <div class="form-group" style="flex:1">
+          <label>Alérgenos (separados por vírgula)</label>
+          <input type="text" id="alergenos" placeholder="gluten, lactose">
+        </div>
+        <div class="form-group" style="flex:1">
+          <label>Dieta (separados por vírgula)</label>
+          <input type="text" id="dieta" placeholder="vegetariano, sem_gluten">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Refeições Cadastradas</h2>
+      <div class="form-inline" style="margin-bottom:16px">
+        <div class="form-group">
+          <label>Filtrar por data</label>
+          <input type="date" id="filtro-data">
+        </div>
+        <div class="form-group">
+          <label>Tipo</label>
+          <select id="filtro-tipo">
+            <option value="">Todos</option>
+            <option value="almoco">Almoço</option>
+            <option value="janta">Janta</option>
+          </select>
+        </div>
+        <button class="btn secundario" id="btn-filtrar">Filtrar</button>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="tabela">
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th>Tipo</th>
+              <th>Prato</th>
+              <th>Acompanhamentos</th>
+              <th>Tags</th>
+              <th data-perfil-admin>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script src="./js/app.js"></script>
+  <script src="./js/auto-logout.js"></script>
+  <script>
+    initLayout('/cardapio.html');
+
+    async function carregar() {
+      const data = document.getElementById('filtro-data').value;
+      const tipo = document.getElementById('filtro-tipo').value;
+      const qs = new URLSearchParams();
+      if (data) qs.append('data', data);
+      if (tipo) qs.append('tipo', tipo);
+
+      try {
+        const refeicoes = await api('/api/cardapio?' + qs.toString());
+        const tbody = document.getElementById('tbody');
+
+        if (!refeicoes.length) {
+          tbody.innerHTML = `<tr><td colspan="6" class="vazio">Nenhuma refeição encontrada.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = refeicoes.map(r => {
+          const tagsAlerg = r.tags_alergenas.map(t => `<span class="tag vermelho">${esc(t)}</span>`).join('');
+          const tagsDieta = r.tags_dieta.map(t => `<span class="tag verde">${esc(t)}</span>`).join('');
+          const tags = (tagsAlerg + tagsDieta) || '<span class="tag">—</span>';
+
+          return `
+            <tr>
+              <td>${formatarData(r.data)}</td>
+              <td>${r.tipo === 'almoco' ? 'Almoço' : 'Janta'}</td>
+              <td><strong>${esc(r.prato_principal)}</strong></td>
+              <td>${esc(r.acompanhamentos || '—')}</td>
+              <td>${tags}</td>
+              <td data-perfil-admin>
+                <button class="btn pequeno vermelho" onclick="excluir(${r.id})">Excluir</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      } catch (e) {
+        mostrarMensagem(e.message, 'erro');
+      }
+    }
+
+    // Criar refeição
+    document.getElementById('form-refeicao').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        data: document.getElementById('data').value,
+        tipo: document.getElementById('tipo').value,
+        prato_principal: document.getElementById('prato').value.trim(),
+        acompanhamentos: document.getElementById('acomp').value.trim(),
+        tags_alergenas: document.getElementById('alergenos').value.split(',').map(s => s.trim()).filter(Boolean),
+        tags_dieta: document.getElementById('dieta').value.split(',').map(s => s.trim()).filter(Boolean)
+      };
+      try {
+        await api('/api/cardapio', { method: 'POST', body: JSON.stringify(payload) });
+        mostrarMensagem('Refeição adicionada!', 'sucesso');
+        e.target.reset();
+        carregar();
+      } catch (err) {
+        mostrarMensagem(err.message, 'erro');
+      }
+    });
+
+    // Excluir refeição
+    async function excluir(id) {
+      if (!confirm('Excluir esta refeição? Todas as reservas vinculadas também serão removidas.')) return;
+      try {
+        await api('/api/cardapio/' + id, { method: 'DELETE' });
+        mostrarMensagem('Refeição excluída.', 'sucesso');
+        carregar();
+      } catch (err) {
+        mostrarMensagem(err.message, 'erro');
+      }
+    }
+
+    document.getElementById('btn-filtrar').addEventListener('click', carregar);
+    carregar();
+  </script>
+</body>
+
+</html>

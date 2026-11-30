@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — Refeitório</title>
+  <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+
+<body>
+  <header class="header">
+    <div class="logo">Refeitório <span>RU</span></div>
+    <button class="hamburger" aria-label="Menu">☰</button>
+    <nav class="nav">
+      <a href="/dashboard.html"><i class="fa-solid fa-chart-line"></i> Dashboard</a>
+      <a href="/cardapio.html"><i class="fa-solid fa-utensils"></i> Cardápio</a>
+      <a href="/reservas.html"><i class="fa-solid fa-calendar-check"></i> Reservas</a>
+      <a href="/avaliacoes.html"><i class="fa-solid fa-star"></i> Avaliações</a>
+      <a href="/usuarios.html" data-perfil-admin><i class="fa-solid fa-users"></i> Usuários</a>
+      <div class="usuario" id="usuario-header"></div>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div id="mensagem"></div>
+
+    <!-- Cards de estatísticas -->
+    <div class="grid grid-4" id="cards"></div>
+
+    <!-- Prato do dia -->
+    <div class="card" style="margin-top:20px" id="prato-dia"></div>
+
+    <!-- Gráficos -->
+    <div class="grid grid-2" style="margin-top:20px">
+      <div class="card">
+        <h2>Consumo (últimos 7 dias)</h2>
+        <div class="grafico-container">
+          <canvas id="graficoConsumo" height="220"></canvas>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Reservas por Status</h2>
+        <div class="grafico-container">
+          <canvas id="graficoStatus" height="220"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-2" style="margin-top:20px">
+      <div class="card">
+        <h2>Satisfação por Tipo de Refeição</h2>
+        <div class="grafico-container">
+          <canvas id="graficoSatisfacao" height="220"></canvas>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Relatórios PDF</h2>
+        <p style="font-size:0.9rem;color:var(--cinza);margin-bottom:16px">
+          Exporte relatórios gerenciais de consumo.
+        </p>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <a class="btn azul" id="pdf-diario" href="#">📄 Consumo Diário (hoje)</a>
+          <a class="btn azul" id="pdf-mensal" href="#">📊 Consumo Mensal (mês atual)</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="./js/app.js"></script>
+  <script src="./js/auto-logout.js"></script>
+  <script>
+    initLayout('/dashboard.html');
+
+    async function carregar() {
+      try {
+        const s = await api('/api/dashboard/stats');
+
+        // Cards
+        document.getElementById('cards').innerHTML = `
+          <div class="stat-card">
+            <span class="label">Refeições Servidas</span>
+            <span class="valor">${s.totalRefeicoes}</span>
+            <span class="sub">total consumido</span>
+          </div>
+          <div class="stat-card azul">
+            <span class="label">Reservas Hoje</span>
+            <span class="valor">${s.reservasHoje}</span>
+            <span class="sub">confirmadas para hoje</span>
+          </div>
+          <div class="stat-card laranja">
+            <span class="label">Satisfação</span>
+            <span class="valor">${s.taxaSatisfacao}%</span>
+            <span class="sub">${s.totalAvaliacoes} avaliações · média ${s.mediaNotas}</span>
+          </div>
+          <div class="stat-card roxo">
+            <span class="label">Alunos Ativos</span>
+            <span class="valor">${s.totalAlunos}</span>
+            <span class="sub">no sistema</span>
+          </div>
+        `;
+
+        // Prato do dia
+        const pd = document.getElementById('prato-dia');
+        if (s.pratoDoDia) {
+          pd.innerHTML = `
+            <h2>🍽️ Prato do Dia</h2>
+            <p style="font-size:1.2rem;font-weight:bold;color:var(--azul)">
+              ${esc(s.pratoDoDia.prato_principal)}
+            </p>
+            <p style="color:var(--cinza);margin-top:6px">
+              ${esc(s.pratoDoDia.acompanhamentos || 'Sem acompanhamentos informados')}
+            </p>
+          `;
+        } else {
+          pd.innerHTML = `<h2>🍽️ Prato do Dia</h2><p class="vazio">Nenhum prato cadastrado para hoje.</p>`;
+        }
+
+        // Gráfico 1: consumo 7 dias
+        new Chart(document.getElementById('graficoConsumo'), {
+          type: 'line',
+          data: {
+            labels: s.consumo7dias.map(d => formatarData(d.data)),
+            datasets: [{
+              label: 'Refeições consumidas',
+              data: s.consumo7dias.map(d => d.total),
+              borderColor: '#27ae60',
+              backgroundColor: 'rgba(39,174,96,0.1)',
+              tension: 0.3,
+              fill: true
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } }
+          }
+        });
+
+        // Gráfico 2: reservas por status (pizza)
+        const cores = { confirmada: '#2c3e50', consumida: '#27ae60', cancelada: '#c0392b' };
+        new Chart(document.getElementById('graficoStatus'), {
+          type: 'doughnut',
+          data: {
+            labels: s.reservasPorStatus.map(r => r.status),
+            datasets: [{
+              data: s.reservasPorStatus.map(r => r.total),
+              backgroundColor: s.reservasPorStatus.map(r => cores[r.status] || '#7f8c8d')
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+          }
+        });
+
+        // Gráfico 3: satisfação por tipo (barras)
+        new Chart(document.getElementById('graficoSatisfacao'), {
+          type: 'bar',
+          data: {
+            labels: s.satisfacaoPorTipo.map(t => t.tipo === 'almoco' ? 'Almoço' : 'Janta'),
+            datasets: [{
+              label: 'Nota média (1–5)',
+              data: s.satisfacaoPorTipo.map(t => t.media),
+              backgroundColor: ['#e67e22', '#8e44ad']
+            }]
+          },
+          options: {
+            responsive: true,
+            scales: { y: { beginAtZero: true, max: 5 } },
+            plugins: { legend: { display: false } },
+            maintainAspectRatio: false
+          }
+        });
+
+        // Links PDF
+        const hoje = new Date().toISOString().slice(0, 10);
+        const mes = hoje.slice(0, 7);
+        document.getElementById('pdf-diario').href = `/api/relatorios/consumo-diario.pdf?data=${hoje}`;
+        document.getElementById('pdf-mensal').href = `/api/relatorios/consumo-mensal.pdf?mes=${mes}`;
+
+      } catch (e) {
+        mostrarMensagem(e.message, 'erro');
+      }
+    }
+
+    carregar();
+  </script>
+</body>
+
+</html>

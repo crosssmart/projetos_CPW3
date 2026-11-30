@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Usuários — Refeitório</title>
+  <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+
+<body>
+  <header class="header">
+    <div class="logo">🍽️ Refeitório <span>RU</span></div>
+    <button class="hamburger" aria-label="Menu">☰</button>
+    <nav class="nav">
+      <a href="/dashboard.html"><i class="fa-solid fa-chart-line"></i> Dashboard</a>
+      <a href="/cardapio.html"><i class="fa-solid fa-utensils"></i> Cardápio</a>
+      <a href="/reservas.html"><i class="fa-solid fa-calendar-check"></i> Reservas</a>
+      <a href="/avaliacoes.html"><i class="fa-solid fa-star"></i> Avaliações</a>
+      <a href="/usuarios.html" data-perfil-admin><i class="fa-solid fa-users"></i> Usuários</a>
+      <div class="usuario" id="usuario-header"></div>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div id="mensagem"></div>
+
+    <div class="card">
+      <h2>Gestão de Usuários</h2>
+      <div class="form-inline" style="margin-bottom:16px">
+        <div class="form-group" style="flex:2">
+          <label>Buscar</label>
+          <input type="text" id="busca" placeholder="Nome ou e-mail...">
+        </div>
+        <div class="form-group">
+          <label>Perfil</label>
+          <select id="filtro-perfil">
+            <option value="">Todos</option>
+            <option value="aluno">Aluno</option>
+            <option value="nutricionista">Nutricionista</option>
+            <option value="admin">Admin</option>
+          </select>
+        </div>
+        <button class="btn secundario" id="btn-filtrar">Filtrar</button>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="tabela">
+          <thead>
+            <tr>
+              <th>Nome</th>
+              <th>E-mail</th>
+              <th>Perfil</th>
+              <th>Status</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script src="./js/app.js"></script>
+  <script src="./js/auto-logout.js"></script>
+  <script>
+    initLayout('/usuarios.html');
+
+    const badgePerfil = {
+      aluno: '<span class="tag">Aluno</span>',
+      nutricionista: '<span class="tag azul">Nutricionista</span>',
+      admin: '<span class="tag verde">Admin</span>'
+    };
+
+    async function carregar() {
+      const q = document.getElementById('busca').value.trim();
+      const perfil = document.getElementById('filtro-perfil').value;
+      const qs = new URLSearchParams();
+      if (q) qs.append('q', q);
+      if (perfil) qs.append('perfil', perfil);
+
+      try {
+        const usuarios = await api('/api/usuarios?' + qs.toString());
+        const tbody = document.getElementById('tbody');
+
+        if (!usuarios.length) {
+          tbody.innerHTML = `<tr><td colspan="5" class="vazio">Nenhum usuário encontrado.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = usuarios.map(u => `
+          <tr>
+            <td>${esc(u.nome)}</td>
+            <td>${esc(u.email)}</td>
+            <td>
+              <select onchange="alterarPerfil(${u.id}, this.value)" class="btn pequeno secundario" style="padding:4px 8px">
+                <option value="aluno" ${u.perfil === 'aluno' ? 'selected' : ''}>Aluno</option>
+                <option value="nutricionista" ${u.perfil === 'nutricionista' ? 'selected' : ''}>Nutricionista</option>
+                <option value="admin" ${u.perfil === 'admin' ? 'selected' : ''}>Admin</option>
+              </select>
+            </td>
+            <td>${u.ativo ? '<span class="tag verde">Ativo</span>' : '<span class="tag vermelho">Inativo</span>'}</td>
+            <td>
+              <button class="btn pequeno secundario" onclick="toggleAtivo(${u.id}, ${u.ativo ? 0 : 1})">
+                ${u.ativo ? 'Desativar' : 'Ativar'}
+              </button>
+              <button class="btn pequeno vermelho" onclick="excluir(${u.id})">Excluir</button>
+            </td>
+          </tr>
+        `).join('');
+      } catch (e) {
+        mostrarMensagem(e.message, 'erro');
+      }
+    }
+
+    async function alterarPerfil(id, perfil) {
+      try {
+        await api(`/api/usuarios/${id}/perfil`, { method: 'PATCH', body: JSON.stringify({ perfil }) });
+        mostrarMensagem('Perfil atualizado.', 'sucesso');
+        carregar();
+      } catch (err) {
+        mostrarMensagem(err.message, 'erro');
+        carregar();
+      }
+    }
+
+    async function toggleAtivo(id, ativo) {
+      try {
+        await api(`/api/usuarios/${id}/ativo`, { method: 'PATCH', body: JSON.stringify({ ativo }) });
+        mostrarMensagem('Status atualizado.', 'sucesso');
+        carregar();
+      } catch (err) {
+        mostrarMensagem(err.message, 'erro');
+      }
+    }
+
+    async function excluir(id) {
+      if (!confirm('Excluir este usuário? Reservas e avaliações serão removidas.')) return;
+      try {
+        await api(`/api/usuarios/${id}`, { method: 'DELETE' });
+        mostrarMensagem('Usuário excluído.', 'sucesso');
+        carregar();
+      } catch (err) {
+        mostrarMensagem(err.message, 'erro');
+      }
+    }
+
+    document.getElementById('btn-filtrar').addEventListener('click', carregar);
+    carregar();
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,41 @@
+{
+  "name": "refeitorio-ru",
+  "version": "1.0.0",
+  "description": "Sistema de Gestão do Refeitório Acadêmico",
+  "main": "backend/server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node bserver.js",
+    "dev": "nodemon server.js",
+    "seed": "node seed.js",
+    "init-db": "node init-db.js"
+  },
+  "keywords": [
+    "refeitorio",
+    "ru",
+    "academico",
+    "oauth",
+    "sqlite"
+  ],
+  "license": "ISC",
+  "dependencies": {
+    "better-sqlite3": "^12.11.1",
+    "connect-sqlite3": "^0.9.18",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "express-session": "^1.18.1",
+    "express-sqlite": "^0.1.6",
+    "passport": "^0.7.0",
+    "passport-google-oauth20": "^2.0.0",
+    "pdfkit": "^0.15.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.9"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "allowScripts": {
+    "better-sqlite3@12.11.1": true
+  }
+}

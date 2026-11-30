@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reservas — Refeitório</title>
+  <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+
+<body>
+  <header class="header">
+    <div class="logo">🍽️ Refeitório <span>RU</span></div>
+    <button class="hamburger" aria-label="Menu">☰</button>
+    <nav class="nav">
+      <a href="/dashboard.html"><i class="fa-solid fa-chart-line"></i> Dashboard</a>
+      <a href="/cardapio.html"><i class="fa-solid fa-utensils"></i> Cardápio</a>
+      <a href="/reservas.html"><i class="fa-solid fa-calendar-check"></i> Reservas</a>
+      <a href="/avaliacoes.html"><i class="fa-solid fa-star"></i> Avaliações</a>
+      <a href="/usuarios.html" data-perfil-admin><i class="fa-solid fa-users"></i> Usuários</a>
+      <div class="usuario" id="usuario-header"></div>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div id="mensagem"></div>
+
+    <!-- Fazer reserva -->
+    <div class="card" style="margin-bottom:20px">
+      <h2>Nova Reserva</h2>
+      <form id="form-reserva" class="form-inline">
+        <div class="form-group" style="flex:2">
+          <label>Refeição disponível</label>
+          <select id="cardapio_id" required></select>
+        </div>
+        <button class="btn" type="submit">Reservar</button>
+      </form>
+    </div>
+
+    <!-- Lista de reservas -->
+    <div class="card">
+      <h2>Reservas</h2>
+      <div class="form-inline" style="margin-bottom:16px">
+        <div class="form-group">
+          <label>Status</label>
+          <select id="filtro-status">
+            <option value="">Todos</option>
+            <option value="confirmada">Confirmada</option>
+            <option value="consumida">Consumida</option>
+            <option value="cancelada">Cancelada</option>
+          </select>
+        </div>
+        <button class="btn secundario" id="btn-filtrar">Filtrar</button>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="tabela">
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th>Tipo</th>
+              <th>Prato</th>
+              <th>Aluno</th>
+              <th>Status</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script src="./js/app.js"></script>
+  <script src="./js/auto-logout.js"></script>
+  <script>
+    initLayout('/reservas.html');
+    let perfil = null;
+
+    const badgeStatus = {
+      confirmada: '<span class="tag azul">Confirmada</span>',
+      consumida: '<span class="tag verde">Consumida</span>',
+      cancelada: '<span class="tag vermelho">Cancelada</span>'
+    };
+
+    async function carregarCardapioDisponivel() {
+      try {
+        const hoje = new Date().toISOString().slice(0, 10);
+        const refeicoes = await api('/api/cardapio');
+        const futuras = refeicoes.filter(r => r.data >= hoje);
+        const sel = document.getElementById('cardapio_id');
+        sel.innerHTML = futuras.length
+          ? futuras.map(r =>
+            `<option value="${r.id}">${formatarData(r.data)} · ${r.tipo === 'almoco' ? 'Almoço' : 'Janta'} · ${esc(r.prato_principal)}</option>`
+          ).join('')
+          : '<option value="">Nenhuma refeição futura disponível</option>';
+      } catch (e) {
+        mostrarMensagem(e.message, 'erro');
+      }
+    }
+
+    async function carregarReservas() {
+      const status = document.getElementById('filtro-status').value;
+      const qs = status ? '?status=' + status : '';
+      try {
+        const reservas = await api('/api/reservas' + qs);
+        const tbody = document.getElementById('tbody');
+
+        if (!reservas.length) {
+          tbody.innerHTML = `<tr><td colspan="6" class="vazio">Nenhuma reserva encontrada.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = reservas.map(r => {
+          const acoes = [];
+          if (r.status === 'confirmada') {
+            acoes.push(`<button class="btn pequeno vermelho" onclick="cancelar(${r.id})">Cancelar</button>`);
+            if (perfil !== 'aluno') {
+              acoes.push(`<button class="btn pequeno" onclick="consumir(${r.id})">Marcar Presença</button>`);
+            }
+          }
+          return `
+            <tr>
+              <td>${formatarData(r.cardapio_data)}</td>
+              <td>${r.cardapio_tipo === 'almoco' ? 'Almoço' : 'Janta'}</td>
+              <td>${esc(r.prato_principal)}</td>
+              <td>${esc(r.aluno_nome)}</td>
+              <td>${badgeStatus[r.status] || r.status}</td>
+              <td>${acoes.join(' ') || '—'}</td>
+            </tr>
+          `;
+        }).join('');
+      } catch (e) {
+        mostrarMensagem(e.message, 'erro');
+      }
+    }
+
+    // Criar reserva
+    document.getElementById('form-reserva').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const cardapio_id = Number(document.getElementById('cardapio_id').value);
+      if (!cardapio_id) return mostrarMensagem('Selecione uma refeição.', 'erro');
+      try {
+        await api('/api/reservas', { method: 'POST', body: JSON.stringify({ cardapio_id }) });
+        mostrarMensagem('Reserva criada!', 'sucesso');
+        carregarReservas();
+      } catch (err) {
+        mostrarMensagem(err.message, 'erro');
+      }
+    });
+
+    async function cancelar(id) {
+      if (!confirm('Cancelar esta reserva?')) return;
+      try {
+        await api(`/api/reservas/${id}/cancelar`, { method: 'PATCH' });
+        mostrarMensagem('Reserva cancelada.', 'sucesso');
+        carregarReservas();
+      } catch (err) {
+        mostrarMensagem(err.message, 'erro');
+      }
+    }
+
+    async function consumir(id) {
+      try {
+        await api(`/api/reservas/${id}/consumir`, { method: 'PATCH' });
+        mostrarMensagem('Presença registrada!', 'sucesso');
+        carregarReservas();
+      } catch (err) {
+        mostrarMensagem(err.message, 'erro');
+      }
+    }
+
+    document.getElementById('btn-filtrar').addEventListener('click', carregarReservas);
+
+    // Init
+    (async () => {
+      try {
+        const me = await api('/auth/me');
+        perfil = me.usuario.perfil;
+        carregarCardapioDisponivel();
+        carregarReservas();
+      } catch (e) { /* redireciona se 401 */ }
+    })();
+  </script>
+</body>
+
+</html>

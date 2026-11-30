@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Avaliações — Refeitório</title>
+  <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+
+<body>
+  <header class="header">
+    <div class="logo">🍽️ Refeitório <span>RU</span></div>
+    <button class="hamburger" aria-label="Menu">☰</button>
+    <nav class="nav">
+      <a href="/dashboard.html"><i class="fa-solid fa-chart-line"></i> Dashboard</a>
+      <a href="/cardapio.html"><i class="fa-solid fa-utensils"></i> Cardápio</a>
+      <a href="/reservas.html"><i class="fa-solid fa-calendar-check"></i> Reservas</a>
+      <a href="/avaliacoes.html"><i class="fa-solid fa-star"></i> Avaliações</a>
+      <a href="/usuarios.html" data-perfil-admin><i class="fa-solid fa-users"></i> Usuários</a>
+      <div class="usuario" id="usuario-header"></div>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div id="mensagem"></div>
+
+    <!-- Avaliar reserva consumida -->
+    <div class="card" style="margin-bottom:20px">
+      <h2>Avaliar Refeição</h2>
+      <p style="font-size:0.85rem;color:var(--cinza);margin-bottom:12px">
+        Você só pode avaliar refeições marcadas como <strong>consumidas</strong>.
+      </p>
+      <form id="form-avaliacao" class="form-inline">
+        <div class="form-group" style="flex:2">
+          <label>Reserva consumida</label>
+          <select id="reserva_id" required>
+            <option value="">Carregando...</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Nota</label>
+          <select id="nota" required>
+            <option value="5">★★★★★ (5)</option>
+            <option value="4">★★★★ (4)</option>
+            <option value="3">★★★ (3)</option>
+            <option value="2">★★ (2)</option>
+            <option value="1">★ (1)</option>
+          </select>
+        </div>
+        <div class="form-group" style="flex:3">
+          <label>Comentário (opcional)</label>
+          <input type="text" id="comentario" placeholder="O que achou da refeição?">
+        </div>
+        <button class="btn" type="submit">Enviar</button>
+      </form>
+    </div>
+
+    <!-- Lista de avaliações -->
+    <div class="card">
+      <h2>Avaliações</h2>
+      <div style="overflow-x:auto">
+        <table class="tabela">
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th>Refeição</th>
+              <th>Aluno</th>
+              <th>Nota</th>
+              <th>Comentário</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script src="./js/app.js"></script>
+  <script src="./js/auto-logout.js"></script>
+  <script>
+    initLayout('/avaliacoes.html');
+    let perfil = null;
+
+    function estrelas(n) {
+      return '★'.repeat(n) + '☆'.repeat(5 - n);
+    }
+
+    async function carregarReservasConsumidas() {
+      try {
+        const reservas = await api('/api/reservas?status=consumida');
+        const avaliacoes = await api('/api/avaliacoes');
+        const avaliadasIds = new Set(avaliacoes.map(a => a.reserva_id));
+
+        const disponiveis = reservas.filter(r => !avaliadasIds.has(r.id));
+        const sel = document.getElementById('reserva_id');
+
+        sel.innerHTML = disponiveis.length
+          ? disponiveis.map(r =>
+            `<option value="${r.id}">${formatarData(r.cardapio_data)} · ${r.cardapio_tipo === 'almoco' ? 'Almoço' : 'Janta'} · ${esc(r.prato_principal)}</option>`
+          ).join('')
+          : '<option value="">Nenhuma reserva consumida disponível para avaliar</option>';
+      } catch (e) {
+        mostrarMensagem(e.message, 'erro');
+      }
+    }
+
+    async function carregarAvaliacoes() {
+      try {
+        const avaliacoes = await api('/api/avaliacoes');
+        const tbody = document.getElementById('tbody');
+
+        if (!avaliacoes.length) {
+          tbody.innerHTML = `<tr><td colspan="6" class="vazio">Nenhuma avaliação registrada.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = avaliacoes.map(a => `
+          <tr>
+            <td>${formatarData(a.cardapio_data)}</td>
+            <td>${a.cardapio_tipo === 'almoco' ? 'Almoço' : 'Janta'} · ${esc(a.prato_principal)}</td>
+            <td>${esc(a.aluno_nome)}</td>
+            <td><span style="color:#e67e22;font-size:1.1rem">${estrelas(a.nota)}</span></td>
+            <td>${esc(a.comentario || '—')}</td>
+            <td>
+              ${perfil === 'admin' || perfil === 'nutricionista'
+            ? `<button class="btn pequeno vermelho" onclick="excluir(${a.id})">Excluir</button>`
+            : '—'}
+            </td>
+          </tr>
+        `).join('');
+      } catch (e) {
+        mostrarMensagem(e.message, 'erro');
+      }
+    }
+
+    document.getElementById('form-avaliacao').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const reserva_id = Number(document.getElementById('reserva_id').value);
+      const nota = Number(document.getElementById('nota').value);
+      const comentario = document.getElementById('comentario').value.trim();
+
+      if (!reserva_id) return mostrarMensagem('Selecione uma reserva.', 'erro');
+
+      try {
+        await api('/api/avaliacoes', {
+          method: 'POST',
+          body: JSON.stringify({ reserva_id, nota, comentario })
+        });
+        mostrarMensagem('Avaliação registrada!', 'sucesso');
+        e.target.reset();
+        carregarReservasConsumidas();
+        carregarAvaliacoes();
+      } catch (err) {
+        mostrarMensagem(err.message, 'erro');
+      }
+    });
+
+    async function excluir(id) {
+      if (!confirm('Excluir esta avaliação?')) return;
+      try {
+        await api('/api/avaliacoes/' + id, { method: 'DELETE' });
+        mostrarMensagem('Avaliação excluída.', 'sucesso');
+        carregarAvaliacoes();
+      } catch (err) {
+        mostrarMensagem(err.message, 'erro');
+      }
+    }
+
+    // Init
+    (async () => {
+      try {
+        const me = await api('/auth/me');
+        perfil = me.usuario.perfil;
+        carregarReservasConsumidas();
+        carregarAvaliacoes();
+      } catch (e) { /* 401 já redireciona */ }
+    })();
+  </script>
+</body>
+
+</html>
