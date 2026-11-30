@@ -21,7 +21,7 @@ app.use(express.static(path.join(__dirname, '../frontend')));
 
 // ============================================================
 // 2) SESSÃO PERSISTENTE (RF01)
-//    - Store SQLite (tabela 'sessoes')
+//    - Store SQLite (tabela 'sessões')
 //    - Cookie HTTP-Only
 //    - maxAge de 15 min (renovado a cada request)
 //    - O auto-logout de 5 min é feito no front (RF02)
@@ -86,10 +86,10 @@ app.use((err, req, res, next) => {
 });
 
 // ============================================================
-// 6) START
+// 6) RODAR
 // ============================================================
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
-  console.log(`🚀 Servidor rodando em http://localhost:${PORT}`);
-  console.log(`   Login: http://localhost:${PORT}/index.html`);
+  console.log(`Servidor rodando em http://localhost:${PORT}`);
+  console.log(`Login: http://localhost:${PORT}/index.html`);
 });

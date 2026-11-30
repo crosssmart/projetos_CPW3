@@ -107,3 +107,16 @@ npm run seed
 # 6. Rodar em modo teste
 npm run dev
 ```
+
+---
+
+### Autor
+
+**Rogerio Rodrigues Benevides Filho**
+
+- Curso: Tecnologia em Sistemas para Internet
+- Disciplina: Construção de Páginas Web III
+- Instituição: Instituto Federal de Mato Grosso do Sul (IFMS)
+- Ano: 2026
+
+<p data-importer="text" align="right">'-'</p>
