@@ -31,7 +31,7 @@ app.use(session({
     tableName: 'sessoes',
     wal: true
   }),
-  secret: process.env.SESSION_SECRET || 'dev_secret_troque_em_producao',
+  secret: process.env.SESSION_SECRET || 'dev_secret_trocar_depois',
   resave: false,
   saveUninitialized: false,   // não cria sessão antes do login
   rolling: true,              // renova maxAge a cada request
